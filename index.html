@@ -76,7 +76,7 @@ code { font-family: var(--code-font); }
 .button.white { background: #fff; }
 
 /* Onomatopée en haut à droite de chaque page */
-.sound { position: absolute; right: 4px; top: -8px; z-index: 0; pointer-events: none; font: clamp(3rem, 8vw, 7.5rem)/1 var(--title-font); color: var(--yellow); -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; text-shadow: 7px 7px 0 var(--ink); transform: rotate(-8deg); }
+.sound { position: absolute; right: 8px; top: -8px; z-index: 0; pointer-events: none; font: clamp(3rem, 8vw, 7.5rem)/1 var(--title-font); color: var(--yellow); -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; text-shadow: 7px 7px 0 var(--ink); transform: rotate(-8deg); }
 
 .page-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; position: relative; z-index: 1; }
 .page-head h2 { font: clamp(2.3rem, 5.2vw, 4.4rem)/1 var(--title-font); letter-spacing: 1px; text-shadow: 4px 4px 0 #fff; }
@@ -442,7 +442,7 @@ code { font-family: var(--code-font); }
       </div>
       <div class="right-column">
         <div class="box preview" id="fight-preview">
-          <div class="preview-bar">&lt;h1 id="boss" class="hero"&gt;</div>
+          <div class="preview-bar" id="fight-html"></div>
           <div class="preview-host"></div>
           <p class="result" id="fight-result" aria-live="polite">Aucune règle allumée : le titre reste noir.</p>
         </div>
@@ -644,6 +644,7 @@ const fightBox = document.getElementById('fight-preview');
 const fightPreview = createPreview(fightBox.querySelector('.preview-host'), '<h1 id="boss" class="hero">Quelle couleur ?</h1>');
 const fightTitle = fightPreview.querySelector('h1');
 const fightResult = document.getElementById('fight-result');
+const fightHtml = document.getElementById('fight-html');
 const rules = document.querySelectorAll('.rule');
 
 function updateFight() {
@@ -659,8 +660,14 @@ function updateFight() {
   setPreviewCss(fightPreview, css);
 
   // La règle sans sélecteur est le style en ligne : il s'écrit dans la balise.
-  if (hasInlineStyle) fightTitle.setAttribute('style', 'color: #E4249A;');
-  else fightTitle.removeAttribute('style');
+  // La barre montre la ligne HTML complète : seul le style en ligne la modifie.
+  if (hasInlineStyle) {
+    fightTitle.setAttribute('style', 'color: #E4249A;');
+    fightHtml.textContent = '<h1 id="boss" class="hero" style="color: #E4249A;">Quelle couleur ?</h1>';
+  } else {
+    fightTitle.removeAttribute('style');
+    fightHtml.textContent = '<h1 id="boss" class="hero">Quelle couleur ?</h1>';
+  }
 
   // Le gagnant est la règle allumée qui a le plus haut niveau.
   let winner = null;

@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSS Quest</title>
+<meta name="claude:search" content="Présentation interactive en français pour apprendre à appliquer du CSS : attribut style, sélecteur de balise, classe et id. Décor de jeu vidéo 8 bits : police pixel, fenêtres de RPG, niveaux, boss final. Chaque technique se lance en direct, avec un combat de priorité et un bac à sable. Se parcourt aux flèches du clavier.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=JetBrains+Mono:wght@400..700&display=swap">
+<style>
+/* Idée : une planche de manga par écran, trames et traits d’encre, un sort de CSS par case. */
+:root{--paper:#F6F1E3;--ink:#101010;--red:#E4252B;--yellow:#FFD400;--cyan:#14B8E6;--pink:#FF4F9A;--code:#17171F;
+--display:'Bangers','Impact',sans-serif;--body:'Rubik',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--ink);color:var(--ink);font:400 clamp(1rem,1.3vw,1.25rem)/1.5 var(--body);color-scheme:light;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+h1,h2,h3,p,ol{margin:0}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
+code{font-family:var(--mono)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;gap:18px;padding:10px clamp(12px,2vw,28px);background:var(--ink);color:var(--paper)}
+.brand{font:400 1.5rem/1 var(--display);letter-spacing:1px;color:var(--yellow);white-space:nowrap}
+.segs{display:flex;gap:6px;flex:1;min-width:0}
+.seg{flex:1;height:14px;border:2px solid var(--paper);background:transparent;padding:0;border-radius:2px;transition:background .2s}
+.seg.on{background:var(--yellow);border-color:var(--yellow)}
+.seg[aria-current="step"]{background:var(--cyan);border-color:var(--cyan)}
+</style>
+<nav class="top" aria-label="Progression">
+  <span class="brand">▮ CSS QUEST</span>
+  <div class="segs" id="segs">
+    <button class="seg" type="button" aria-label="Aller à : couverture"></button>
+    <button class="seg" type="button" aria-label="Aller à : le grimoire"></button>
+    <button class="seg" type="button" aria-label="Aller à : sort 1, style en ligne"></button>
+    <button class="seg" type="button" aria-label="Aller à : sort 2, balise"></button>
+    <button class="seg" type="button" aria-label="Aller à : sort 3, classe"></button>
+    <button class="seg" type="button" aria-label="Aller à : sort 4, id"></button>
+    <button class="seg" type="button" aria-label="Aller à : combat final"></button>
+    <button class="seg" type="button" aria-label="Aller à : à toi de jouer"></button>
+  </div>
+</nav>
+
+<style>
+#deck{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;min-width:0;min-height:0}
+#deck::-webkit-scrollbar{display:none}
+.panel{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;position:relative;padding:clamp(16px,2.6vw,44px);background-color:var(--paper);background-image:radial-gradient(rgba(16,16,16,.14) 1.3px,transparent 1.8px);background-size:11px 11px}
+.wrap{max-width:1280px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:clamp(14px,2vw,26px);position:relative}
+.case{background:#fff;border:5px solid var(--ink);box-shadow:8px 8px 0 var(--ink);position:relative;min-width:0}
+.btn{font:400 1.5rem/1 var(--display);letter-spacing:1px;padding:12px 24px;border:4px solid var(--ink);background:var(--yellow);color:var(--ink);box-shadow:5px 5px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+.btn:hover:not(:disabled){transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--ink)}
+.btn:active:not(:disabled){transform:translate(4px,4px);box-shadow:1px 1px 0 var(--ink)}
+.btn:disabled{background:#d8d2c0;color:#5b574b;box-shadow:2px 2px 0 var(--ink);cursor:default}
+.btn.ghost{background:#fff}
+.sfx{position:absolute;right:clamp(0px,1vw,12px);top:-8px;font:400 clamp(3rem,8vw,7.5rem)/1 var(--display);color:var(--yellow);-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;text-shadow:7px 7px 0 var(--ink);transform:rotate(-8deg);pointer-events:none;z-index:0}
+@keyframes slam{0%{transform:scale(2.6) rotate(-22deg);opacity:0}60%{transform:scale(.92) rotate(-6deg);opacity:1}100%{transform:scale(1) rotate(-8deg)}}
+@keyframes pop{from{opacity:0;transform:scale(.88) rotate(-3deg)}}
+@keyframes drop{from{opacity:0;transform:translateY(-28px)}}
+.panel.active .sfx{animation:slam .5s cubic-bezier(.2,.9,.3,1.2) both}
+.panel.active .drop{animation:drop .4s ease-out both}
+.panel.active .case,.panel.active .bubble,.panel.active .card{animation:pop .5s cubic-bezier(.2,.9,.3,1.2) both;animation-delay:calc(var(--i,0) * 110ms + 120ms)}
+@media (max-width:700px){.sfx{display:none}}
+</style>
+<main id="deck" tabindex="-1" aria-label="Présentation">
+
+<!-- 1. Couverture -->
+<style>
+#p-cover{background-color:var(--yellow);background-image:repeating-conic-gradient(from 0deg at 50% 46%,#FFD400 0 3deg,#FFE766 3deg 6deg)}
+#p-cover .wrap{justify-content:center;align-items:flex-start}
+.kicker{display:inline-block;background:var(--ink);color:var(--yellow);font:700 1rem/1 var(--mono);letter-spacing:2px;padding:10px 16px;transform:rotate(-2deg)}
+.cover-title{font:400 clamp(3.6rem,11vw,10rem)/.92 var(--display);letter-spacing:2px;text-shadow:7px 7px 0 #fff,10px 10px 0 var(--ink)}
+.cover-title em{font-style:normal;color:var(--red)}
+.cover-sub{max-width:34ch;font-weight:600;font-size:clamp(1.15rem,2vw,1.8rem);background:#fff;border:4px solid var(--ink);padding:14px 20px;box-shadow:6px 6px 0 var(--ink)}
+.cover-act{display:flex;flex-wrap:wrap;align-items:center;gap:18px}
+.hint{font-weight:600}
+#p-cover .sfx{top:6%;right:4%;color:var(--red);font-size:clamp(3.5rem,11vw,9rem)}
+</style>
+<section class="panel active" id="p-cover" aria-label="Couverture">
+  <div class="wrap">
+    <span class="sfx" aria-hidden="true">ZAP!</span>
+    <p class="kicker drop">INSERT COIN · 1 JOUEUR</p>
+    <h1 class="cover-title drop">Les 4 sorts<br>du <em>CSS</em></h1>
+    <p class="cover-sub drop">Quatre façons de donner du style à une balise HTML. À la fin, tu sauras choisir la bonne.</p>
+    <div class="cover-act">
+      <button class="btn" type="button" data-next>▶ PRESS START</button>
+      <p class="hint">Flèches ← → ou barre d’espace pour avancer.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 2. Le grimoire -->
+<style>
+.chap{display:inline-block;font:400 clamp(1.4rem,2.2vw,2rem)/1 var(--display);letter-spacing:1px;padding:10px 18px;background:var(--accent,var(--cyan));color:var(--on,var(--ink));border:4px solid var(--ink);box-shadow:5px 5px 0 var(--ink);transform:rotate(-2deg)}
+.phead{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;position:relative;z-index:1}
+.phead h2{font:400 clamp(2.3rem,5.2vw,4.4rem)/1 var(--display);letter-spacing:1px;text-shadow:4px 4px 0 #fff}
+.syn{font:700 clamp(1.2rem,2.4vw,2rem)/1 var(--mono);background:var(--ink);color:var(--yellow);padding:10px 18px;transform:rotate(1.5deg)}
+.bubble{position:relative;align-self:flex-start;max-width:min(660px,100%);background:#fff;border:4px solid var(--ink);border-radius:28px;padding:14px 24px;font-weight:600;font-size:clamp(1.05rem,1.7vw,1.5rem);margin-bottom:26px}
+.bubble::before{content:"";position:absolute;left:40px;top:100%;width:38px;height:30px;background:var(--ink);clip-path:polygon(0 0,100% 0,0 100%)}
+.bubble::after{content:"";position:absolute;left:44px;top:100%;width:27px;height:20px;background:#fff;clip-path:polygon(0 0,100% 0,0 100%)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:24px;margin-top:6px}
+.card{background:#fff;border:5px solid var(--ink);box-shadow:8px 8px 0 var(--ink);display:flex;flex-direction:column;min-width:0}
+.card:nth-child(odd){transform:rotate(-1deg)}
+.card:nth-child(even){transform:rotate(1deg)}
+.card .top-band{background:var(--accent);color:var(--on);padding:10px 16px;font:400 1.5rem/1 var(--display);letter-spacing:1px;border-bottom:5px solid var(--ink)}
+.card .body{padding:16px;display:flex;flex-direction:column;gap:10px}
+.card code.big{font-size:clamp(1.4rem,2.3vw,2rem);font-weight:700;overflow-wrap:anywhere}
+.card h3{font:400 1.7rem/1 var(--display);letter-spacing:1px}
+.card p{font-size:1.05rem}
+.lvl{display:flex;align-items:center;gap:6px;font-weight:600;font-size:.95rem;margin-top:auto}
+.lvl i{width:22px;height:12px;border:3px solid var(--ink);background:#fff}
+.lvl i.f{background:var(--ink)}
+[data-t="1"]{--accent:var(--red);--on:#fff}
+[data-t="2"]{--accent:var(--cyan);--on:var(--ink)}
+[data-t="3"]{--accent:var(--pink);--on:var(--ink)}
+[data-t="4"]{--accent:var(--yellow);--on:var(--ink)}
+</style>
+<section class="panel" id="p-grimoire" aria-label="Le grimoire">
+  <div class="wrap">
+    <span class="sfx" aria-hidden="true">WOW!</span>
+    <div class="phead drop"><span class="chap">LE GRIMOIRE</span><h2>4 sorts, 4 façons de viser</h2></div>
+    <p class="bubble" style="--i:1">Pour changer l’allure d’une balise, il faut décider à qui on parle.</p>
+    <div class="cards">
+      <article class="card" data-t="1" style="--i:2"><div class="top-band">LEVEL 1</div><div class="body"><code class="big">style=""</code><h3>Le coup direct</h3><p>Le style s’écrit dans la balise elle-même.</p><div class="lvl" aria-label="Priorité 4 sur 4">Priorité <i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></div></div></article>
+      <article class="card" data-t="2" style="--i:3"><div class="top-band">LEVEL 2</div><div class="body"><code class="big">h1 { }</code><h3>Le sort de zone</h3><p>On cible toutes les balises d’un même type.</p><div class="lvl" aria-label="Priorité 1 sur 4">Priorité <i class="f"></i><i></i><i></i><i></i></div></div></article>
+      <article class="card" data-t="3" style="--i:4"><div class="top-band">LEVEL 3</div><div class="body"><code class="big">.nom { }</code><h3>Le sort d’équipe</h3><p>On cible toutes les balises qui portent <code>class="nom"</code>.</p><div class="lvl" aria-label="Priorité 2 sur 4">Priorité <i class="f"></i><i class="f"></i><i></i><i></i></div></div></article>
+      <article class="card" data-t="4" style="--i:5"><div class="top-band">LEVEL 4</div><div class="body"><code class="big">#id { }</code><h3>Le sort ciblé</h3><p>On cible la seule balise qui porte <code>id="nom"</code>.</p><div class="lvl" aria-label="Priorité 3 sur 4">Priorité <i class="f"></i><i class="f"></i><i class="f"></i><i></i></div></div></article>
+    </div>
+  </div>
+</section>
+
+<!-- 3 à 6. Les quatre sorts -->
+<style>
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(18px,2.6vw,36px);align-items:start;position:relative;z-index:1}
+.cols>.case:nth-child(1){transform:rotate(-.5deg)}
+.cols>.case:nth-child(2){transform:rotate(.5deg)}
+.editor{background:var(--code);color:#EDEDF2}
+.etab{display:flex;align-items:center;gap:7px;background:#2B2B40;padding:9px 14px;font:600 .9rem/1 var(--mono);color:#C9C9DA;border-bottom:4px solid var(--ink)}
+.etab i{width:12px;height:12px;border-radius:50%;background:var(--red)}
+.etab i:nth-child(2){background:var(--yellow)}
+.etab i:nth-child(3){background:#3DDC84;margin-right:8px}
+.code{margin:0;padding:16px 18px;font:500 clamp(.85rem,1.2vw,1.15rem)/1.7 var(--mono);overflow-x:auto;white-space:pre;tab-size:2}
+.code+.etab{border-top:4px solid var(--ink)}
+.c-tag{color:#FF7A85}.c-attr{color:#FFD400}.c-str{color:#8FE388}.c-sel{color:#FF7AD9}.c-prop{color:#6FD8FF}.c-val{color:#8FE388}.c-ph{color:#8C8CA6}
+.typed{color:#FFD400}
+.typed:empty::before{content:attr(data-ph);color:#8C8CA6}
+.typed.typing::after{content:"▍";color:var(--yellow);animation:blink .7s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.mark{border-radius:3px;transition:background .3s}
+.cast .mark{background:rgba(255,212,0,.28);outline:2px dashed rgba(255,212,0,.7)}
+.vbar{display:flex;justify-content:space-between;gap:10px;align-items:center;background:#E7E2D2;border-bottom:4px solid var(--ink);padding:9px 14px;font-weight:700;font-size:.95rem}
+.vbar b{font-family:var(--mono)}
+.vbar .dots i{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--ink);margin-right:5px;opacity:.55}
+.host{display:block}
+.actions{display:flex;flex-wrap:wrap;gap:14px;padding:16px;border-top:4px solid var(--ink);background:var(--paper)}
+.view.hit{animation:shake .45s}
+@keyframes shake{20%{transform:translate(-9px,3px) rotate(-.8deg)}40%{transform:translate(8px,-4px) rotate(.8deg)}60%{transform:translate(-6px,2px)}80%{transform:translate(4px,-2px)}}
+.burst{position:absolute;left:50%;top:46%;translate:-50% -50%;width:clamp(170px,24vw,270px);aspect-ratio:1;display:grid;place-items:center;z-index:6;pointer-events:none;animation:pow .95s both}
+.burst::before{content:"";position:absolute;inset:-10px;background:var(--ink);clip-path:var(--star)}
+.burst::after{content:"";position:absolute;inset:0;background:var(--red);clip-path:var(--star)}
+.burst span{position:relative;z-index:1;font:400 clamp(2.2rem,5vw,3.8rem)/1 var(--display);color:#fff;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;transform:rotate(-8deg);letter-spacing:1px}
+@keyframes pow{0%{transform:scale(.2) rotate(-25deg);opacity:0}25%{transform:scale(1.15) rotate(-6deg);opacity:1}70%{transform:scale(1) rotate(-6deg);opacity:1}100%{transform:scale(1.12) rotate(-6deg);opacity:0}}
+.verdict{display:flex;flex-wrap:wrap;gap:14px;position:relative;z-index:1}
+.pill{border:3px solid var(--ink);padding:8px 16px;font-weight:600;background:#fff;box-shadow:4px 4px 0 var(--ink)}
+.pill.ok{background:var(--cyan)}
+.pill.warn{background:var(--yellow)}
+@media (max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}.cols>.case{transform:none}}
+</style>
+
+<section class="panel" id="p-inline" data-t="1" aria-label="Sort 1 : style en ligne">
+  <div class="wrap">
+    <span class="sfx" aria-hidden="true">BAM!</span>
+    <div class="phead drop"><span class="chap">LEVEL 1</span><h2>Le coup direct</h2><code class="syn">style=""</code></div>
+    <p class="bubble" style="--i:1">Je frappe UNE seule balise. Pas de sélecteur : le style est écrit dedans.</p>
+    <div class="cols">
+      <div class="case editor" style="--i:2">
+        <div class="etab"><i></i><i></i><i></i>index.html</div>
+<pre class="code"><span class="c-tag">&lt;p&gt;</span>Un paragraphe sage.<span class="c-tag">&lt;/p&gt;</span>
+<span class="mark"><span class="c-tag">&lt;p</span> <span class="c-attr">style</span>=<span class="c-str">"</span><span class="typed" data-ph="…"></span><span class="c-str">"</span><span class="c-tag">&gt;</span></span>Moi, je reçois du style.<span class="c-tag">&lt;/p&gt;</span>
+<span class="c-tag">&lt;p&gt;</span>Un autre paragraphe sage.<span class="c-tag">&lt;/p&gt;</span></pre>
+      </div>
+      <div class="case view" style="--i:3">
+        <div class="vbar"><span class="dots"><i></i><i></i><i></i></span><b class="state">AVANT : HTML tout nu</b></div>
+        <div class="host"></div>
+        <div class="actions"><button class="btn run" type="button">▶ Lancer le sort</button><button class="btn ghost reset" type="button">↺ Recommencer</button></div>
+      </div>
+    </div>
+    <div class="verdict" style="--i:4"><p class="pill ok"><b>Idéal pour :</b> un test rapide</p><p class="pill warn"><b>Attention :</b> à refaire sur chaque balise</p></div>
+  </div>
+</section>
+
+<section class="panel" id="p-tag" data-t="2" aria-label="Sort 2 : sélecteur de balise">
+  <div class="wrap">
+    <span class="sfx" aria-hidden="true">ZAP!</span>
+    <div class="phead drop"><span class="chap">LEVEL 2</span><h2>Le sort de zone</h2><code class="syn">h1 { }</code></div>
+    <p class="bubble" style="--i:1">Je vise TOUTES les balises h1. Une règle, et tous les titres changent.</p>
+    <div class="cols">
+      <div class="case editor" style="--i:2">
+        <div class="etab"><i></i><i></i><i></i>index.html</div>
+<pre class="code"><span class="mark"><span class="c-tag">&lt;h1&gt;</span>Titre un<span class="c-tag">&lt;/h1&gt;</span></span>
+<span class="c-tag">&lt;p&gt;</span>Un paragraphe.<span class="c-tag">&lt;/p&gt;</span>
+<span class="mark"><span class="c-tag">&lt;h1&gt;</span>Titre deux<span class="c-tag">&lt;/h1&gt;</span></span></pre>
+        <div class="etab">style.css</div>
+<pre class="code"><span class="typed" data-ph="/* le sort s’écrit ici */"></span></pre>
+      </div>
+      <div class="case view" style="--i:3">
+        <div class="vbar"><span class="dots"><i></i><i></i><i></i></span><b class="state">AVANT : HTML tout nu</b></div>
+        <div class="host"></div>
+        <div class="actions"><button class="btn run" type="button">▶ Lancer le sort</button><button class="btn ghost reset" type="button">↺ Recommencer</button></div>
+      </div>
+    </div>
+    <div class="verdict" style="--i:4"><p class="pill ok"><b>Idéal pour :</b> changer toutes les balises d’un même type</p><p class="pill warn"><b>Attention :</b> ça touche aussi ce que tu ne visais pas</p></div>
+  </div>
+</section>
+
+<section class="panel" id="p-class" data-t="3" aria-label="Sort 3 : classe">
+  <div class="wrap">
+    <span class="sfx" aria-hidden="true">POW!</span>
+    <div class="phead drop"><span class="chap">LEVEL 3</span><h2>Le sort d’équipe</h2><code class="syn">.nom { }</code></div>
+    <p class="bubble" style="--i:1">Je vise ceux qui portent la classe. Le point <b>.</b> veut dire « c’est une classe ».</p>
+    <div class="cols">
+      <div class="case editor" style="--i:2">
+        <div class="etab"><i></i><i></i><i></i>index.html</div>
+<pre class="code"><span class="c-tag">&lt;p</span> <span class="mark"><span class="c-attr">class</span>=<span class="c-str">"hero"</span></span><span class="c-tag">&gt;</span>Je suis un héros<span class="c-tag">&lt;/p&gt;</span>
+<span class="c-tag">&lt;p&gt;</span>Moi, un simple paragraphe<span class="c-tag">&lt;/p&gt;</span>
+<span class="c-tag">&lt;p</span> <span class="mark"><span class="c-attr">class</span>=<span class="c-str">"hero"</span></span><span class="c-tag">&gt;</span>Moi aussi, un héros<span class="c-tag">&lt;/p&gt;</span></pre>
+        <div class="etab">style.css</div>
+<pre class="code"><span class="typed" data-ph="/* le sort s’écrit ici */"></span></pre>
+      </div>
+      <div class="case view" style="--i:3">
+        <div class="vbar"><span class="dots"><i></i><i></i><i></i></span><b class="state">AVANT : HTML tout nu</b></div>
+        <div class="host"></div>
+        <div class="actions"><button class="btn run" type="button">▶ Lancer le sort</button><button class="btn ghost reset" type="button">↺ Recommencer</button></div>
+      </div>
+    </div>
+    <div class="verdict" style="--i:4"><p class="pill ok"><b>Idéal pour :</b> choisir qui change, et réutiliser partout</p><p class="pill warn"><b>Attention :</b> sans class="…" dans la balise, rien ne se passe</p></div>
+  </div>
+</section>
+
+<section class="panel" id="p-id" data-t="4" aria-label="Sort 4 : id">
+  <div class="wrap">
+    <span class="sfx" aria-hidden="true">BOOM!</span>
+    <div class="phead drop"><span class="chap">LEVEL 4</span><h2>Le sort ciblé</h2><code class="syn">#id { }</code></div>
+    <p class="bubble" style="--i:1">Je vise UN SEUL élément. Le dièse <b>#</b> veut dire « c’est un id ».</p>
+    <div class="cols">
+      <div class="case editor" style="--i:2">
+        <div class="etab"><i></i><i></i><i></i>index.html</div>
+<pre class="code"><span class="c-tag">&lt;p&gt;</span>Un soldat<span class="c-tag">&lt;/p&gt;</span>
+<span class="c-tag">&lt;p</span> <span class="mark"><span class="c-attr">id</span>=<span class="c-str">"boss"</span></span><span class="c-tag">&gt;</span>Le boss !<span class="c-tag">&lt;/p&gt;</span>
+<span class="c-tag">&lt;p&gt;</span>Un autre soldat<span class="c-tag">&lt;/p&gt;</span></pre>
+        <div class="etab">style.css</div>
+<pre class="code"><span class="typed" data-ph="/* le sort s’écrit ici */"></span></pre>
+      </div>
+      <div class="case view" style="--i:3">
+        <div class="vbar"><span class="dots"><i></i><i></i><i></i></span><b class="state">AVANT : HTML tout nu</b></div>
+        <div class="host"></div>
+        <div class="actions"><button class="btn run" type="button">▶ Lancer le sort</button><button class="btn ghost reset" type="button">↺ Recommencer</button></div>
+      </div>
+    </div>
+    <div class="verdict" style="--i:4"><p class="pill ok"><b>Idéal pour :</b> un élément unique de la page</p><p class="pill warn"><b>Attention :</b> un id ne s’utilise qu’une fois par page</p></div>
+  </div>
+</section>
+
+<!-- 7. Combat final -->
+<style>
+#p-fight{--accent:var(--red);--on:#fff}
+.fight{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(18px,2.6vw,36px);align-items:start;position:relative;z-index:1}
+.rules{display:flex;flex-direction:column;gap:12px;padding:16px}
+.rule{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px 14px;text-align:left;background:#fff;border:4px solid var(--ink);padding:10px 14px;box-shadow:4px 4px 0 var(--ink);opacity:.62;transition:opacity .15s,transform .1s,background .15s}
+.rule[aria-pressed="true"]{opacity:1;background:#FFF7C2}
+.rule:hover{transform:translateX(4px)}
+.rule .sw{width:28px;height:28px;border:3px solid var(--ink);background:var(--c)}
+.rule code{font-weight:700;font-size:clamp(.85rem,1.2vw,1.1rem);overflow-wrap:anywhere}
+.rule small{grid-column:2;font-weight:600;font-size:.9rem;color:#3d3a30}
+.rule .lv{grid-row:1 / span 2;grid-column:3;font:400 1.3rem/1 var(--display);letter-spacing:1px;padding:6px 10px;background:var(--ink);color:var(--yellow);white-space:nowrap}
+.rule .win{display:none;font:400 1.15rem/1 var(--display);letter-spacing:1px;background:var(--red);color:#fff;padding:3px 8px;margin-left:8px;vertical-align:middle}
+.rule.winner .win{display:inline-block}
+.rule.winner{border-color:var(--red);box-shadow:4px 4px 0 var(--red)}
+.result{padding:16px;border-top:4px solid var(--ink);background:var(--paper);font-weight:600}
+.result strong{font-weight:700}
+.tip{font-weight:600}
+@media (max-width:860px){.fight{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="panel" id="p-fight" aria-label="Combat final">
+  <div class="wrap">
+    <span class="sfx" aria-hidden="true">VS!</span>
+    <div class="phead drop"><span class="chap">BOSS FIGHT</span><h2>Qui l’emporte ?</h2></div>
+    <p class="bubble" style="--i:1">Les 4 sorts visent le même titre. Allume-les un par un : une seule couleur gagne.</p>
+    <div class="fight">
+      <div class="case" style="--i:2">
+        <div class="rules" id="rules">
+          <button class="rule" type="button" aria-pressed="false" data-k="el" style="--c:#1E6FE0"><span class="sw"></span><span><code>h1 { color: #1E6FE0; }</code><span class="win">WIN!</span></span><span class="lv">ATK 1</span><small>Sort 2 · la balise</small></button>
+          <button class="rule" type="button" aria-pressed="false" data-k="cl" style="--c:#12A150"><span class="sw"></span><span><code>.hero { color: #12A150; }</code><span class="win">WIN!</span></span><span class="lv">ATK 2</span><small>Sort 3 · la classe</small></button>
+          <button class="rule" type="button" aria-pressed="false" data-k="id" style="--c:#F28C00"><span class="sw"></span><span><code>#boss { color: #F28C00; }</code><span class="win">WIN!</span></span><span class="lv">ATK 3</span><small>Sort 4 · l’id</small></button>
+          <button class="rule" type="button" aria-pressed="false" data-k="in" style="--c:#E4249A"><span class="sw"></span><span><code>style="color: #E4249A;"</code><span class="win">WIN!</span></span><span class="lv">ATK 4</span><small>Sort 1 · en ligne</small></button>
+        </div>
+        <div class="actions"><button class="btn" type="button" id="all-on">Tout allumer</button><button class="btn ghost" type="button" id="all-off">Tout éteindre</button></div>
+      </div>
+      <div class="case view" id="fight-view" style="--i:3">
+        <div class="vbar"><span class="dots"><i></i><i></i><i></i></span><b>&lt;h1 id="boss" class="hero"&gt;</b></div>
+        <div class="host" id="fight-host"></div>
+        <p class="result" id="who" aria-live="polite">Aucune règle allumée : le titre reste noir.</p>
+      </div>
+    </div>
+    <p class="tip">À niveau égal, la règle écrite en dernier gagne.</p>
+  </div>
+</section>
+
+<!-- 8. À toi de jouer -->
+<style>
+#p-play{--accent:var(--cyan);--on:var(--ink)}
+#play-css{display:block;width:100%;min-height:300px;resize:vertical;border:0;margin:0;padding:16px 18px;background:var(--code);color:#EDEDF2;font:500 clamp(.9rem,1.25vw,1.15rem)/1.7 var(--mono);tab-size:2}
+.missions{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;counter-reset:m;position:relative;z-index:1}
+.missions li{counter-increment:m;background:#fff;border:4px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:14px 16px 14px 62px;position:relative;font-weight:500}
+.missions li::before{content:counter(m);position:absolute;left:12px;top:8px;font:400 2.6rem/1 var(--display);color:var(--red);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill}
+.missions li.bonus{background:var(--yellow)}
+.missions code{font-weight:700;background:var(--code);color:var(--yellow);padding:1px 6px}
+</style>
+<section class="panel" id="p-play" aria-label="À toi de jouer">
+  <div class="wrap">
+    <span class="sfx" aria-hidden="true">GO!</span>
+    <div class="phead drop"><span class="chap">PLAYER 1</span><h2>À toi de jouer !</h2></div>
+    <p class="bubble" style="--i:1">Modifie le CSS à gauche. Le résultat change à chaque lettre.</p>
+    <div class="cols">
+      <div class="case editor" style="--i:2">
+        <div class="etab"><i></i><i></i><i></i>style.css</div>
+        <textarea id="play-css" spellcheck="false" aria-label="Ton code CSS"></textarea>
+        <div class="actions"><button class="btn ghost" type="button" id="play-reset">↺ Code de départ</button></div>
+      </div>
+      <div class="case view" style="--i:3">
+        <div class="vbar"><span class="dots"><i></i><i></i><i></i></span><b>Résultat en direct</b></div>
+        <div class="host" id="play-host"></div>
+      </div>
+    </div>
+    <ol class="missions" style="--i:4">
+      <li>Change la couleur du titre avec la règle <code>h1</code>.</li>
+      <li>Donne un fond bleu au héros avec <code>.hero</code>.</li>
+      <li>Agrandis le boss avec <code>#boss</code>.</li>
+      <li class="bonus"><b>Bonus :</b> mets une couleur de texte dans <code>.hero</code>, puis une autre dans <code>#boss</code>. Laquelle gagne sur le boss ?</li>
+    </ol>
+  </div>
+</section>
+
+</main>
+
+<style>
+.bottom{display:flex;align-items:center;gap:14px;padding:12px clamp(12px,2vw,28px);background:var(--ink);color:var(--paper)}
+.bottom .btn{font-size:1.25rem;padding:10px 20px;box-shadow:4px 4px 0 var(--cyan);border-color:var(--paper)}
+.bottom .btn.ghost{background:var(--paper)}
+.bottom .btn:disabled{background:#4a4a52;color:#9b9ba6;border-color:#6a6a74;box-shadow:none}
+#count{font:700 1rem/1 var(--mono);min-width:5ch;text-align:center}
+.keys{margin-left:auto;font-weight:500;font-size:.95rem;color:#D9D4C2}
+@media (max-width:700px){.keys{display:none}.brand{font-size:1.2rem}}
+</style>
+<nav class="bottom" aria-label="Navigation">
+  <button class="btn ghost" type="button" id="prev">← Précédent</button>
+  <span id="count" aria-live="polite">1 / 8</span>
+  <button class="btn" type="button" id="next">Suivant →</button>
+  <span class="keys">← → pour naviguer · espace pour lancer un sort</span>
+</nav>
+
+<style id="theme">
+
+body{background:var(--ink);color:var(--paper);font-family:var(--body)}
+.top,.bottom{background:var(--barbg);color:var(--paper)}
+.brand{color:var(--yellow)}
+.seg{border-color:var(--paper)}
+.seg.on{background:var(--yellow);border-color:var(--yellow)}
+.seg[aria-current="step"]{background:var(--cyan);border-color:var(--cyan)}
+.panel{background-color:var(--bg);background-image:var(--bgimg);background-size:var(--bgsize,auto);color:var(--paper)}
+#p-cover{background-color:var(--bg);background-image:var(--coverimg,var(--bgimg));background-size:var(--coversize,var(--bgsize,auto))}
+.case,.card,.bubble,.pill,.rule,.missions li,.cover-sub{background:var(--surf);color:var(--paper);border-color:var(--line)}
+.case,.card{box-shadow:var(--sh)}
+.pill,.rule,.missions li,.cover-sub{box-shadow:var(--sh2)}
+.bubble{box-shadow:none}
+.bubble::before{background:var(--line)}
+.bubble::after{background:var(--surf)}
+.case.editor{background:var(--code);color:#EDEDF2}
+.btn{background:var(--yellow);color:var(--ink);border-color:var(--line);box-shadow:var(--shb)}
+.btn.ghost{background:var(--surf2);color:var(--paper)}
+.btn:disabled{background:var(--surf);color:var(--muted);box-shadow:none}
+.bottom .btn{border-color:var(--line);box-shadow:var(--shb)}
+.bottom .btn.ghost{background:var(--surf2);color:var(--paper)}
+.bottom .btn:disabled{background:transparent;color:var(--muted);border-color:var(--muted);box-shadow:none}
+.vbar{background:var(--surf2);color:var(--paper);border-color:var(--line)}
+.vbar .dots i{background:var(--paper)}
+.etab{background:var(--surf2);color:var(--muted);border-color:var(--line)}
+.code+.etab{border-top-color:var(--line)}
+.actions,.result{background:var(--surf2);border-color:var(--line);color:var(--paper)}
+.phead h2,.cover-title{color:var(--paper);text-shadow:var(--tsh)}
+.cover-title em{color:var(--red)}
+.kicker{background:var(--surf2);color:var(--yellow);border:2px solid var(--yellow)}
+.syn{background:var(--surf2);color:var(--yellow);border:2px solid var(--line)}
+.chap{border-color:var(--line);box-shadow:var(--sh2)}
+.card .top-band{border-color:var(--line)}
+.lvl i{border-color:var(--line);background:transparent}
+.lvl i.f{background:var(--paper)}
+.pill.ok{background:var(--surf);border-color:var(--cyan)}
+.pill.warn{background:var(--surf);border-color:var(--yellow)}
+.rule{opacity:.72}
+.rule[aria-pressed="true"]{background:var(--surf2);opacity:1;border-color:var(--yellow)}
+.rule small{color:var(--muted)}
+.rule .sw{border-color:var(--line)}
+.rule.winner{border-color:var(--red);box-shadow:var(--sh2)}
+.missions li.bonus{background:var(--surf2);border-color:var(--yellow)}
+.missions li::before{-webkit-text-stroke:0;color:var(--yellow)}
+.sfx{-webkit-text-stroke:0;text-shadow:var(--sfxsh)}
+.burst::before{background:var(--paper)}
+.burst span{-webkit-text-stroke:0;color:var(--ink)}
+
+:root{--ink:#0b1340;--paper:#fff1e8;--red:#ff004d;--yellow:#ffec27;--cyan:#29adff;--pink:#ff77a8;--code:#070b26;
+--display:'Press Start 2P',monospace;--body:'VT323',monospace;
+--bg:#1d2b53;--bgimg:linear-gradient(rgba(255,255,255,.045) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.045) 2px,transparent 2px);--bgsize:32px 32px;
+--surf:#0b1340;--surf2:#16226b;--line:#fff1e8;--muted:#c2c3c7;
+--sh:6px 6px 0 #000;--sh2:4px 4px 0 #000;--shb:4px 4px 0 #000;--tsh:4px 4px 0 #000;--sfxsh:5px 5px 0 #000;--barbg:#000;
+--coverimg:radial-gradient(circle,#fff 1.5px,transparent 2px),radial-gradient(circle,#ffec27 1.5px,transparent 2px),linear-gradient(#0b1340,#1d2b53 65%,#7e2553);--coversize:90px 90px,140px 140px,auto}
+#p-cover{background-position:0 0,45px 60px,0 0}
+*{font-synthesis:none}
+body{font-size:clamp(1.5rem,1.9vw,1.8rem)}
+.case,.card,.pill,.rule,.btn,.chap,.missions li,.cover-sub,.bubble{border-radius:0}
+.card:nth-child(n),.cols>.case:nth-child(n),.chap,.kicker,.syn{transform:none}
+.brand{font-size:.8rem}
+.phead h2{font-size:clamp(1rem,2.4vw,2rem);line-height:1.35}
+.cover-title{font-size:clamp(1.6rem,5.2vw,4.4rem);line-height:1.35;color:var(--yellow);text-shadow:6px 6px 0 var(--red),10px 10px 0 #000;letter-spacing:0}
+.cover-title em{color:var(--cyan)}
+.cover-sub{font-size:clamp(1.6rem,2.4vw,2.2rem)}
+.chap{font-size:clamp(.7rem,1.2vw,1rem);line-height:1.3;padding:12px 14px}
+.btn{font-size:.85rem;line-height:1.3;padding:14px 18px}
+.bottom .btn{font-size:.7rem}
+.bubble{font-size:clamp(1.5rem,2.2vw,2rem)}
+.card h3{font-size:.85rem;line-height:1.4}
+.card .top-band{font-size:.85rem}
+.card p{font-size:1.5rem}
+.lvl{font-size:1.3rem}
+.vbar{font-size:1.3rem}
+.keys{font-size:1.3rem}
+.rule small{font-size:1.25rem}
+.rule .lv,.rule .win{font-size:.6rem}
+.missions li::before{font-size:1.4rem;top:12px}
+.sfx{font-size:clamp(1.6rem,5vw,4.2rem)}
+.burst::before,.burst::after{clip-path:polygon(40% 0,60% 0,60% 20%,80% 20%,80% 40%,100% 40%,100% 60%,80% 60%,80% 80%,60% 80%,60% 100%,40% 100%,40% 80%,20% 80%,20% 60%,0 60%,0 40%,20% 40%,20% 20%,40% 20%)}
+.burst span{font:400 clamp(.9rem,2vw,1.5rem)/1.2 var(--display);transform:none;color:#fff;text-shadow:3px 3px 0 #000}
+.etab{background:#16226b}
+
+@media (prefers-reduced-motion:reduce){body::after{animation:none!important}}
+</style>
+<script>
+(() => {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+  /* étoile d'impact pour les onomatopées */
+  const star = (n, r1, r2) => 'polygon(' + Array.from({ length: n * 2 }, (_, i) => {
+    const a = Math.PI * i / n, r = i % 2 ? r2 : r1;
+    return `${(50 + r * Math.cos(a)).toFixed(1)}% ${(50 + r * Math.sin(a)).toFixed(1)}%`;
+  }).join(',') + ')';
+  document.documentElement.style.setProperty('--star', star(16, 50, 33));
+
+  /* navigation */
+  const deck = $('#deck'), panels = $$('.panel'), segs = $$('.seg');
+  let idx = 0;
+  function setActive(i) {
+    idx = i;
+    panels.forEach((p, n) => p.classList.toggle('active', n === i));
+    segs.forEach((s, n) => { s.classList.toggle('on', n < i); s.setAttribute('aria-current', n === i ? 'step' : 'false'); });
+    $('#count').textContent = `${i + 1} / ${panels.length}`;
+    $('#prev').disabled = i === 0;
+    $('#next').disabled = i === panels.length - 1;
+  }
+  function go(i, instant) {
+    i = Math.max(0, Math.min(panels.length - 1, i));
+    deck.scrollTo({ left: i * deck.clientWidth, behavior: (reduced || instant) ? 'auto' : 'smooth' });
+  }
+  let raf;
+  deck.addEventListener('scroll', () => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => {
+      const i = Math.round(deck.scrollLeft / deck.clientWidth);
+      if (i !== idx) setActive(i);
+    });
+  });
+  addEventListener('resize', () => go(idx, true));
+  $('#prev').addEventListener('click', () => go(idx - 1));
+  $('#next').addEventListener('click', () => go(idx + 1));
+  $$('[data-next]').forEach(b => b.addEventListener('click', () => go(idx + 1)));
+  segs.forEach((s, n) => s.addEventListener('click', () => go(n)));
+  addEventListener('keydown', e => {
+    const t = e.target;
+    if (t.matches('textarea,input')) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { go(idx + 1); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { go(idx - 1); e.preventDefault(); }
+    else if (e.key === ' ' || e.key === 'Enter') {
+      if (t.closest('button')) return;
+      const run = $('.run', panels[idx]);
+      if (run) { run.click(); e.preventDefault(); }
+      else if (e.key === ' ') { go(idx + 1); e.preventDefault(); }
+    }
+  });
+
+  /* aperçus en shadow DOM : de vrais sélecteurs, sans toucher au reste de la page */
+  const BASE = `.stage{font-family:Georgia,'Times New Roman',serif;color:#111;background:#fff;padding:22px;font-size:1.15rem;line-height:1.4;min-height:210px}h1{font-size:2rem;margin:.3em 0}p{margin:.45em 0}`;
+  function mount(host, inner) {
+    const root = host.attachShadow({ mode: 'open' });
+    root.innerHTML = `<style>${BASE}</style><style data-fx></style><div class="stage">${inner}</div>`;
+    return root;
+  }
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  function hl(s) {
+    return esc(s)
+      .replace(/^([^{}\n:]+)(\s*\{)/, '<span class="c-sel">$1</span>$2')
+      .replace(/(^|\n|; ?)(\s*)([a-z-]+)(:)/g, '$1$2<span class="c-prop">$3</span>$4')
+      .replace(/(<\/span>:\s*)([^;\n<]+)(;?)/g, '$1<span class="c-val">$2</span>$3');
+  }
+  function type(el, text, speed = 22) {
+    return new Promise(res => {
+      if (reduced) { el.textContent = text; return res(); }
+      let i = 0;
+      el.classList.add('typing');
+      (function step() {
+        el.textContent = text.slice(0, ++i);
+        if (i < text.length) setTimeout(step, speed);
+        else { el.classList.remove('typing'); res(); }
+      })();
+    });
+  }
+  function burst(view, word) {
+    const b = document.createElement('div');
+    b.className = 'burst';
+    b.innerHTML = `<span>${word}</span>`;
+    view.appendChild(b);
+    setTimeout(() => b.remove(), 1000);
+  }
+  function hit(view) {
+    view.classList.remove('hit');
+    void view.offsetWidth;
+    view.classList.add('hit');
+    setTimeout(() => view.classList.remove('hit'), 500);
+  }
+
+  function demo(id, cfg) {
+    const panel = $('#' + id), view = $('.view', panel), typed = $('.typed', panel);
+    const run = $('.run', panel), reset = $('.reset', panel), state = $('.state', panel);
+    const root = mount($('.host', panel), cfg.markup);
+    let busy = false, done = false;
+    async function play() {
+      if (busy || done) return;
+      busy = true; run.disabled = true;
+      await type(typed, cfg.css);
+      typed.innerHTML = hl(cfg.css);
+      cfg.apply(root, cfg.css);
+      burst(view, cfg.sfx); hit(view);
+      panel.classList.add('cast');
+      state.textContent = 'APRÈS : le sort a frappé !';
+      busy = false; done = true;
+    }
+    function undo() {
+      if (busy) return;
+      typed.textContent = '';
+      cfg.undo(root);
+      panel.classList.remove('cast');
+      state.textContent = 'AVANT : HTML tout nu';
+      done = false; run.disabled = false;
+    }
+    run.addEventListener('click', play);
+    reset.addEventListener('click', undo);
+  }
+  const setFx = (root, css) => { $('[data-fx]', root).textContent = css; };
+
+  demo('p-inline', {
+    sfx: 'BAM!',
+    markup: `<p>Un paragraphe sage.</p><p id="t">Moi, je reçois du style.</p><p>Un autre paragraphe sage.</p>`,
+    css: 'color: #E4252B; font-size: 2rem; background: #FFD400;',
+    apply: (root, css) => $('#t', root).setAttribute('style', css),
+    undo: root => $('#t', root).removeAttribute('style')
+  });
+  demo('p-tag', {
+    sfx: 'ZAP!',
+    markup: `<h1>Titre un</h1><p>Un paragraphe.</p><h1>Titre deux</h1>`,
+    css: 'h1 {\n  color: #E4252B;\n  text-transform: uppercase;\n  letter-spacing: 3px;\n}',
+    apply: setFx,
+    undo: root => setFx(root, '')
+  });
+  demo('p-class', {
+    sfx: 'POW!',
+    markup: `<p class="hero">Je suis un héros</p><p>Moi, un simple paragraphe</p><p class="hero">Moi aussi, un héros</p>`,
+    css: '.hero {\n  color: #fff;\n  background: #E4252B;\n  padding: 8px 16px;\n  border-radius: 14px;\n}',
+    apply: setFx,
+    undo: root => setFx(root, '')
+  });
+  demo('p-id', {
+    sfx: 'BOOM!',
+    markup: `<p>Un soldat</p><p id="boss">Le boss !</p><p>Un autre soldat</p>`,
+    css: '#boss {\n  color: #101010;\n  background: #FFD400;\n  font-size: 2rem;\n  border: 4px solid #101010;\n}',
+    apply: setFx,
+    undo: root => setFx(root, '')
+  });
+
+  /* combat final */
+  (() => {
+    const root = mount($('#fight-host'), `<h1 id="boss" class="hero">Quelle couleur ?</h1>`);
+    const h1 = $('h1', root), view = $('#fight-view');
+    const info = {
+      el: { sel: 'h1', color: '#1E6FE0', level: 1, name: 'la balise h1 (bleu)' },
+      cl: { sel: '.hero', color: '#12A150', level: 2, name: 'la classe .hero (vert)' },
+      id: { sel: '#boss', color: '#F28C00', level: 3, name: 'l’id #boss (orange)' },
+      in: { sel: null, color: '#E4249A', level: 4, name: 'le style en ligne (rose)' }
+    };
+    const rows = $$('.rule');
+    function update() {
+      const on = rows.filter(r => r.getAttribute('aria-pressed') === 'true').map(r => r.dataset.k);
+      setFx(root, on.filter(k => info[k].sel).map(k => `${info[k].sel}{color:${info[k].color}}`).join('\n'));
+      if (on.includes('in')) h1.style.color = info.in.color; else h1.style.removeProperty('color');
+      const win = on.reduce((a, k) => (!a || info[k].level > info[a].level) ? k : a, null);
+      rows.forEach(r => r.classList.toggle('winner', r.dataset.k === win && on.length > 1));
+      $('#who').innerHTML = !win ? 'Aucune règle allumée : le titre reste noir.'
+        : on.length === 1 ? `Une seule règle allumée : <strong>${info[win].name}</strong>.`
+        : `Gagnant : <strong>${info[win].name}</strong>.`;
+    }
+    rows.forEach(r => r.addEventListener('click', () => {
+      r.setAttribute('aria-pressed', r.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+      update(); hit(view);
+    }));
+    const setAll = v => { rows.forEach(r => r.setAttribute('aria-pressed', v)); update(); hit(view); if (v === 'true') burst(view, 'K.O.!'); };
+    $('#all-on').addEventListener('click', () => setAll('true'));
+    $('#all-off').addEventListener('click', () => setAll('false'));
+    update();
+  })();
+
+  /* bac à sable */
+  const START = `h1 {\n  color: #E4252B;\n}\n\n.hero {\n  background: #FFD400;\n}\n\n#boss {\n  font-size: 2rem;\n}`;
+  const ta = $('#play-css');
+  const proot = mount($('#play-host'), `<h1>Mon titre</h1><p class="hero">Un héros</p><p class="hero" id="boss">Le boss, aussi un héros</p><p>Un simple paragraphe</p>`);
+  const render = () => setFx(proot, ta.value);
+  ta.value = START;
+  ta.addEventListener('input', render);
+  $('#play-reset').addEventListener('click', () => { ta.value = START; render(); });
+  render();
+
+  /* état conservé quand la page est mise à jour */
+  const hot = self.claude?.hot;
+  hot?.snapshot(() => ({ css: ta.value, i: idx }));
+  const start = d => {
+    if (d && typeof d.css === 'string') { ta.value = d.css; render(); }
+    requestAnimationFrame(() => { if (d && Number.isInteger(d.i)) go(d.i, true); });
+  };
+  if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});
+  setActive(0);
+})();
+</script>
+</body>
+</html>
