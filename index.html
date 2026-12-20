@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les 4 sorts du CSS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=JetBrains+Mono:wght@400..700&family=Rubik:wght@400..700&display=swap">
+<style>
+/* ========== Couleurs et polices ========== */
+:root {
+  --paper: #F6F1E3;
+  --ink: #101010;
+  --red: #E4252B;
+  --yellow: #FFD400;
+  --cyan: #14B8E6;
+  --pink: #FF4F9A;
+  --green: #3DDC84;
+  --code: #17171F;
+  --title-font: 'Bangers', 'Impact', sans-serif;
+  --text-font: 'Rubik', system-ui, sans-serif;
+  --code-font: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+/* ========== Base ========== */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--ink);
+  font: 400 clamp(1rem, 1.3vw, 1.25rem)/1.5 var(--text-font);
+}
+h1, h2, h3, p, ol { margin: 0; }
+button { font: inherit; cursor: pointer; }
+code { font-family: var(--code-font); }
+:focus-visible { outline: 4px solid var(--cyan); outline-offset: 3px; }
+
+/* ========== Barre du haut : progression ========== */
+.top-bar { display: flex; align-items: center; gap: 18px; padding: 10px 20px; background: var(--ink); }
+.brand { font: 1.5rem/1 var(--title-font); letter-spacing: 1px; color: var(--yellow); white-space: nowrap; }
+.progress { display: flex; gap: 6px; flex: 1; }
+.progress-step { flex: 1; height: 14px; padding: 0; border: 2px solid var(--paper); border-radius: 2px; background: transparent; }
+.progress-step.seen { background: var(--yellow); border-color: var(--yellow); }
+.progress-step.current { background: var(--cyan); border-color: var(--cyan); }
+
+/* ========== Pages ========== */
+#slides { min-height: 0; }
+.slide {
+  display: none;
+  height: 100%;
+  overflow-y: auto;
+  padding: 3vh clamp(10px, 1.2vw, 20px);
+  background-color: var(--paper);
+  background-image: radial-gradient(rgba(16, 16, 16, .14) 1.3px, transparent 1.8px);
+  background-size: 11px 11px;
+}
+.slide.active { display: block; }
+.content { max-width: 1500px; margin: 0 auto; display: flex; flex-direction: column; gap: 2.5vh; position: relative; }
+
+/* Couleur de chaque sort (1 balise, 2 classe, 3 id, 4 en ligne) */
+[data-spell="1"] { --accent: var(--cyan); --on-accent: var(--ink); }
+[data-spell="2"] { --accent: var(--pink); --on-accent: var(--ink); }
+[data-spell="3"] { --accent: var(--yellow); --on-accent: var(--ink); }
+[data-spell="4"] { --accent: var(--red); --on-accent: #fff; }
+
+/* ========== Éléments communs ========== */
+.box { position: relative; min-width: 0; background: #fff; border: 5px solid var(--ink); box-shadow: 8px 8px 0 var(--ink); }
+.button { font: 1.5rem/1 var(--title-font); letter-spacing: 1px; padding: 12px 24px; border: 4px solid var(--ink); background: var(--yellow); color: var(--ink); box-shadow: 5px 5px 0 var(--ink); }
+.button:hover:not(:disabled) { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--ink); }
+.button:active:not(:disabled) { transform: translate(4px, 4px); box-shadow: 1px 1px 0 var(--ink); }
+.button:disabled { background: #d8d2c0; color: #5b574b; box-shadow: 2px 2px 0 var(--ink); cursor: default; }
+.button.white { background: #fff; }
+
+/* Onomatopée en haut à droite de chaque page */
+.sound { position: absolute; right: 4px; top: -8px; z-index: 0; pointer-events: none; font: clamp(3rem, 8vw, 7.5rem)/1 var(--title-font); color: var(--yellow); -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; text-shadow: 7px 7px 0 var(--ink); transform: rotate(-8deg); }
+
+.page-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; position: relative; z-index: 1; }
+.page-head h2 { font: clamp(2.3rem, 5.2vw, 4.4rem)/1 var(--title-font); letter-spacing: 1px; text-shadow: 4px 4px 0 #fff; }
+.chapter { font: clamp(1.4rem, 2.2vw, 2rem)/1 var(--title-font); letter-spacing: 1px; padding: 10px 18px; background: var(--accent, var(--cyan)); color: var(--on-accent, var(--ink)); border: 4px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); transform: rotate(-2deg); }
+.syntax { font: 700 clamp(1.2rem, 2.4vw, 2rem)/1 var(--code-font); background: var(--ink); color: var(--yellow); padding: 10px 18px; transform: rotate(1.5deg); }
+
+/* Bulle de BD */
+.bubble { position: relative; align-self: flex-start; max-width: 100%; margin-bottom: 3.5vh; padding: 1.5vh 24px; background: #fff; border: 4px solid var(--ink); border-radius: 28px; font-weight: 600; font-size: clamp(1.05rem, 1.7vw, 1.5rem); }
+.bubble::before { content: ""; position: absolute; left: 40px; top: 100%; width: 38px; height: 30px; background: var(--ink); clip-path: polygon(0 0, 100% 0, 0 100%); }
+.bubble::after { content: ""; position: absolute; left: 44px; top: 100%; width: 27px; height: 20px; background: #fff; clip-path: polygon(0 0, 100% 0, 0 100%); }
+
+/* Animations d'arrivée d'une page */
+@keyframes slam { 0% { transform: scale(2.6) rotate(-22deg); opacity: 0; } 60% { transform: scale(.92) rotate(-6deg); opacity: 1; } }
+@keyframes pop { from { opacity: 0; transform: scale(.88) rotate(-3deg); } }
+@keyframes drop { from { opacity: 0; transform: translateY(-28px); } }
+.slide.active .sound { animation: slam .5s ease-out both; }
+.slide.active .page-head, .slide.active .cover-line { animation: drop .4s ease-out both; }
+.slide.active .bubble, .slide.active .box, .slide.active .card { animation: pop .5s ease-out both; }
+
+/* ========== Page 1 : couverture ========== */
+#cover { background-color: var(--yellow); background-image: repeating-conic-gradient(from 0deg at 50% 46%, #FFD400 0 3deg, #FFE766 3deg 6deg); }
+#cover .content { justify-content: center; align-items: flex-start; min-height: 100%; }
+#cover .sound { top: 30%; right: 0%; color: var(--red); }
+.kicker { background: var(--ink); color: var(--yellow); font: 700 1rem/1 var(--code-font); letter-spacing: 2px; padding: 10px 16px; transform: rotate(-2deg); }
+.cover-title { font: clamp(3.6rem, 11vw, 10rem)/.92 var(--title-font); letter-spacing: 2px; text-shadow: 7px 7px 0 #fff, 10px 10px 0 var(--ink); }
+.cover-title em { font-style: normal; color: var(--red); }
+.slogan { font: clamp(2rem, 4.5vw, 3.6rem)/1 var(--title-font); letter-spacing: 2px; background: var(--red); color: #fff; -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; border: 5px solid var(--ink); box-shadow: 7px 7px 0 var(--ink); padding: 12px 26px; transform: rotate(-3deg); }
+.cover-text { max-width: 34ch; font-weight: 600; font-size: clamp(1.15rem, 2vw, 1.8rem); background: #fff; border: 4px solid var(--ink); padding: 14px 20px; box-shadow: 6px 6px 0 var(--ink); }
+.cover-start { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; font-weight: 600; }
+
+/* ========== Page 2 : grimoire ========== */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 24px; }
+.card { display: flex; flex-direction: column; background: #fff; border: 5px solid var(--ink); box-shadow: 8px 8px 0 var(--ink); }
+.card-title { background: var(--accent); color: var(--on-accent); padding: 10px 16px; font: 1.5rem/1 var(--title-font); letter-spacing: 1px; border-bottom: 5px solid var(--ink); }
+.card-body { display: flex; flex-direction: column; gap: 10px; padding: 16px; flex: 1; }
+.card-body .big { font-size: clamp(1.4rem, 2.3vw, 2rem); font-weight: 700; }
+.card-body h3 { font: 1.7rem/1 var(--title-font); letter-spacing: 1px; }
+.strength { display: flex; align-items: center; gap: 6px; margin-top: auto; font-weight: 600; font-size: .95rem; }
+.strength i { width: 22px; height: 12px; border: 3px solid var(--ink); background: #fff; }
+.strength i.full { background: var(--ink); }
+
+/* ========== Pages 3 à 6 : les sorts ========== */
+.two-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(18px, 2.6vw, 36px); align-items: start; position: relative; z-index: 1; }
+.editor { background: var(--code); color: #EDEDF2; }
+.file-name { display: flex; align-items: center; gap: 7px; background: #2B2B40; padding: 9px 14px; font: 600 .9rem/1 var(--code-font); color: #C9C9DA; border-bottom: 4px solid var(--ink); }
+.code { margin: 0; padding: 16px 18px; font: 500 clamp(.85rem, 1.2vw, 1.15rem)/1.7 var(--code-font); white-space: pre; overflow-x: auto; }
+.code + .file-name { border-top: 4px solid var(--ink); }
+.c-tag { color: #FF7A85; } .c-attr { color: #FFD400; } .c-text { color: #8FE388; }
+.typed { color: #FFD400; }
+.typed:empty::before { content: attr(data-placeholder); color: #8C8CA6; }
+.typed.typing::after { content: "▍"; animation: blink .7s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.target { border-radius: 3px; }
+.cast .target { background: rgba(255, 212, 0, .28); outline: 2px dashed rgba(255, 212, 0, .7); }
+
+.preview-bar { background: #E7E2D2; border-bottom: 4px solid var(--ink); padding: 9px 14px; font: 700 .95rem/1.3 var(--code-font); }
+.preview-buttons { display: flex; flex-wrap: wrap; gap: 14px; padding: 16px; border-top: 4px solid var(--ink); background: var(--paper); }
+
+/* Secousse et étoile « BAM! » quand un sort frappe */
+.shake { animation: shake .45s; }
+@keyframes shake { 20% { transform: translate(-9px, 3px); } 40% { transform: translate(8px, -4px); } 60% { transform: translate(-6px, 2px); } 80% { transform: translate(4px, -2px); } }
+.burst { position: absolute; left: 50%; top: 46%; translate: -50% -50%; width: clamp(170px, 24vw, 270px); aspect-ratio: 1; display: grid; place-items: center; z-index: 6; pointer-events: none; animation: burst .95s both; }
+.burst::before, .burst::after { content: ""; position: absolute; clip-path: polygon(100% 50%,82% 56%,96% 69%,77% 68%,85% 85%,68% 77%,69% 96%,56% 82%,50% 100%,44% 82%,31% 96%,32% 77%,15% 85%,23% 68%,4% 69%,18% 56%,0% 50%,18% 44%,4% 31%,23% 32%,15% 15%,32% 23%,31% 4%,44% 18%,50% 0%,56% 18%,69% 4%,68% 23%,85% 15%,77% 32%,96% 31%,82% 44%); }
+.burst::before { inset: -10px; background: var(--ink); }
+.burst::after { inset: 0; background: var(--red); }
+.burst span { position: relative; z-index: 1; font: clamp(2.2rem, 5vw, 3.8rem)/1 var(--title-font); color: #fff; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; transform: rotate(-8deg); }
+@keyframes burst { 0% { transform: scale(.2); opacity: 0; } 25% { transform: scale(1.15); opacity: 1; } 70% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.12); opacity: 0; } }
+
+.verdict { display: flex; flex-wrap: wrap; gap: 14px; position: relative; z-index: 1; }
+.pill { border: 3px solid var(--ink); padding: 8px 16px; font-weight: 600; background: #fff; box-shadow: 4px 4px 0 var(--ink); }
+.pill.good { background: var(--cyan); }
+.pill.careful { background: var(--yellow); }
+
+/* ========== Page 7 : combat final ========== */
+#fight { --accent: var(--red); --on-accent: #fff; }
+#fight-preview { --preview-height: 120px; }
+.acronym { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.4fr); }
+.letter { padding: 1vh 16px; border-right: 4px solid var(--ink); text-align: center; }
+.letter .word { display: block; font-weight: 700; font-size: 1.4rem; line-height: 1.1; }
+.letter b { font: clamp(2.4rem, 4vw, 3.2rem)/1 var(--title-font); color: var(--red); -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; }
+.letter small { display: block; font-size: .95rem; }
+.acronym-meaning { padding: 12px 18px; background: var(--yellow); font-weight: 600; align-self: stretch; }
+.acronym-meaning strong { display: block; font: clamp(1.5rem, 2.4vw, 2.1rem)/1.1 var(--title-font); letter-spacing: 1px; margin-bottom: 6px; }
+
+.ladder { display: grid; grid-template-columns: auto 1fr; gap: 14px; padding: 1.5vh 16px; }
+.ladder-arrow { display: flex; flex-direction: column; align-items: center; gap: 6px; font: 1.1rem/1 var(--title-font); letter-spacing: 1px; }
+.ladder-arrow .line { flex: 1; width: 14px; margin-top: 18px; background: linear-gradient(var(--red), var(--cyan)); border: 3px solid var(--ink); position: relative; }
+.ladder-arrow .line::before { content: ""; position: absolute; left: 50%; top: -22px; translate: -50% 0; border: 14px solid transparent; border-bottom: 16px solid var(--ink); border-top: 0; }
+.rules { display: flex; flex-direction: column; gap: 1.2vh; }
+.rule { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; text-align: left; background: #fff; border: 4px solid var(--ink); padding: 6px 12px; box-shadow: 4px 4px 0 var(--ink); opacity: .6; }
+.rule[aria-pressed="true"] { opacity: 1; background: #FFF7C2; }
+.rule .swatch { width: 28px; height: 28px; border: 3px solid var(--ink); background: var(--rule-color); }
+.rule code { font-weight: 700; }
+.rule-text { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+.rule small { font-weight: 600; font-size: .85rem; }
+.rule .level { font: 1.3rem/1 var(--title-font); letter-spacing: 1px; padding: 6px 10px; background: var(--ink); color: var(--yellow); }
+.rule .winner-label { display: none; padding: 3px 8px; font: 1.15rem/1 var(--title-font); background: var(--red); color: #fff; }
+.rule.winner .winner-label { display: inline-block; }
+.rule.winner { border-color: var(--red); box-shadow: 4px 4px 0 var(--red); }
+.result { padding: 16px; border-top: 4px solid var(--ink); background: var(--paper); font-weight: 700; }
+.right-column { display: flex; flex-direction: column; gap: 2vh; }
+.same-level { padding: 1.5vh 16px; font-weight: 700; background: var(--yellow); }
+
+/* ========== Page 8 : à toi de jouer ========== */
+#play { --accent: var(--cyan); --on-accent: var(--ink); }
+.small-button { margin-left: auto; font: 700 .9rem/1 var(--code-font); padding: 4px 10px; background: var(--paper); border: 2px solid var(--ink); }
+#student-css { display: block; width: 100%; min-height: 300px; resize: vertical; border: 0; margin: 0; padding: 16px 18px; background: var(--code); color: #EDEDF2; font: 500 clamp(.9rem, 1.25vw, 1.15rem)/1.7 var(--code-font); }
+.score { display: flex; justify-content: space-between; align-items: center; }
+#score { font: 1.6rem/1 var(--title-font); letter-spacing: 1px; background: var(--ink); color: var(--yellow); padding: 6px 12px; }
+.missions { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr 1fr 1.6fr; gap: 18px; counter-reset: mission; position: relative; z-index: 1; }
+.missions li { counter-increment: mission; position: relative; padding: 10px 52px 10px 56px; background: #fff; border: 4px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); font-weight: 500; }
+.missions li::before { content: counter(mission); position: absolute; left: 12px; top: 6px; font: 2.2rem/1 var(--title-font); color: var(--red); -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; }
+.missions li.bonus { background: #FFF3A8; }
+.missions li.done { background: var(--green); }
+.missions li.done::before { content: "✓"; color: #fff; }
+.missions code { font-weight: 700; background: var(--code); color: var(--yellow); padding: 1px 6px; }
+.points { position: absolute; right: 8px; top: 8px; font: 1.3rem/1 var(--title-font); letter-spacing: 1px; background: var(--ink); color: var(--yellow); padding: 5px 7px; }
+
+/* ========== Barre du bas : navigation ========== */
+.bottom-bar { display: flex; align-items: center; gap: 14px; padding: 5px 16px; background: var(--ink); color: var(--paper); }
+.bottom-bar .button { font-size: 1.05rem; padding: 5px 14px; border-width: 3px; border-color: var(--paper); box-shadow: 3px 3px 0 var(--cyan); }
+.bottom-bar .button:disabled { background: #4a4a52; color: #9b9ba6; border-color: #6a6a74; box-shadow: none; }
+#page-number { font: 700 1rem/1 var(--code-font); min-width: 5ch; text-align: center; }
+.keys { margin-left: auto; font-size: 1.2rem; font-weight: 600; color: #D9D4C2; }
+
+/* ========== Petits écrans et mouvements réduits ========== */
+@media (max-width: 860px) {
+  .two-columns, .missions { grid-template-columns: minmax(0, 1fr); }
+  .acronym { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .acronym-meaning { grid-column: 1 / -1; }
+}
+@media (max-width: 700px) { .sound, .keys { display: none; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
+</style>
+</head>
+<body>
+
+<nav class="top-bar" aria-label="Progression">
+  <span class="brand">CSS ✦ 4 SORTS</span>
+  <div class="progress">
+    <button class="progress-step" type="button" aria-label="Page 1 : couverture"></button>
+    <button class="progress-step" type="button" aria-label="Page 2 : le grimoire"></button>
+    <button class="progress-step" type="button" aria-label="Page 3 : sort 1, la balise"></button>
+    <button class="progress-step" type="button" aria-label="Page 4 : sort 2, la classe"></button>
+    <button class="progress-step" type="button" aria-label="Page 5 : sort 3, l'id"></button>
+    <button class="progress-step" type="button" aria-label="Page 6 : sort 4, le style en ligne"></button>
+    <button class="progress-step" type="button" aria-label="Page 7 : combat final"></button>
+    <button class="progress-step" type="button" aria-label="Page 8 : à toi de jouer"></button>
+  </div>
+</nav>
+
+<main id="slides">
+
+<!-- ========== Page 1 : couverture ========== -->
+<section class="slide active" id="cover" aria-label="Couverture">
+  <div class="content">
+    <p class="kicker cover-line">COURS DE CSS · ÉPISODE 1</p>
+    <h1 class="cover-title cover-line">Les 4 sorts<br>du <em>CSS</em></h1>
+    <span class="sound" aria-hidden="true">Impose ton style !</span>
+    <p class="cover-text cover-line">Quatre façons de donner du style à une balise HTML. À la fin, tu sauras choisir la bonne.</p>
+    <div class="cover-start cover-line">
+      <button class="button" type="button" id="start-button">Commencer →</button>
+      <p>Utilise les flèches ← → du clavier pour avancer.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== Page 2 : le grimoire ========== -->
+<section class="slide" id="spellbook" aria-label="Le grimoire">
+  <div class="content">
+    <span class="sound" aria-hidden="true">WOW!</span>
+    <div class="page-head"><span class="chapter">LE GRIMOIRE</span><h2>Du plus faible au plus fort</h2></div>
+    <p class="bubble">Pour changer l'allure d'une balise, il faut décider à qui on parle.</p>
+    <div class="cards">
+      <article class="card" data-spell="1">
+        <div class="card-title">SORT 1</div>
+        <div class="card-body">
+          <code class="big">h1 { }</code>
+          <h3>Le sort de zone</h3>
+          <p>Vise toutes les balises du même type.</p>
+          <div class="strength">Force <i class="full"></i><i></i><i></i><i></i></div>
+        </div>
+      </article>
+      <article class="card" data-spell="2">
+        <div class="card-title">SORT 2</div>
+        <div class="card-body">
+          <code class="big">.nom { }</code>
+          <h3>Le sort d'équipe</h3>
+          <p>Vise toutes les balises qui portent <code>class="nom"</code>.</p>
+          <div class="strength">Force <i class="full"></i><i class="full"></i><i></i><i></i></div>
+        </div>
+      </article>
+      <article class="card" data-spell="3">
+        <div class="card-title">SORT 3</div>
+        <div class="card-body">
+          <code class="big">#nom { }</code>
+          <h3>Le sort ciblé</h3>
+          <p>Vise la seule balise qui porte <code>id="nom"</code>.</p>
+          <div class="strength">Force <i class="full"></i><i class="full"></i><i class="full"></i><i></i></div>
+        </div>
+      </article>
+      <article class="card" data-spell="4">
+        <div class="card-title">SORT 4</div>
+        <div class="card-body">
+          <code class="big">style=""</code>
+          <h3>Le coup direct</h3>
+          <p>Le style s'écrit dans la balise elle-même.</p>
+          <div class="strength">Force <i class="full"></i><i class="full"></i><i class="full"></i><i class="full"></i></div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ========== Page 3 : sort 1, la balise ========== -->
+<section class="slide" id="spell-tag" data-spell="1" aria-label="Sort 1 : la balise">
+  <div class="content">
+    <span class="sound" aria-hidden="true">ZAP!</span>
+    <div class="page-head"><span class="chapter">SORT 1</span><h2>Le sort de zone</h2><code class="syntax">h1 { }</code></div>
+    <p class="bubble">Je vise TOUTES les balises h1. Une seule règle, et tous les titres changent.</p>
+    <div class="two-columns">
+      <div class="box editor">
+        <div class="file-name">index.html</div>
+<pre class="code"><span class="c-tag">&lt;link</span> <span class="c-attr">rel</span>=<span class="c-text">"stylesheet"</span> <span class="c-attr">href</span>=<span class="c-text">"style.css"</span><span class="c-tag">&gt;</span>
+<span class="target"><span class="c-tag">&lt;h1&gt;</span>Titre un<span class="c-tag">&lt;/h1&gt;</span></span>
+<span class="c-tag">&lt;p&gt;</span>Un paragraphe.<span class="c-tag">&lt;/p&gt;</span>
+<span class="target"><span class="c-tag">&lt;h1&gt;</span>Titre deux<span class="c-tag">&lt;/h1&gt;</span></span></pre>
+        <div class="file-name">style.css</div>
+<pre class="code"><span class="typed" data-placeholder="/* le sort s'écrit ici */"></span></pre>
+      </div>
+      <div class="box preview">
+        <div class="preview-bar state">AVANT : HTML tout nu</div>
+        <div class="preview-host"></div>
+        <div class="preview-buttons"><button class="button run" type="button">▶ Lancer le sort</button><button class="button white reset" type="button">↺ Recommencer</button></div>
+      </div>
+    </div>
+    <div class="verdict">
+      <p class="pill"><b>À savoir :</b> la ligne <code>&lt;link&gt;</code> relie la page au fichier style.css.</p>
+      <p class="pill good"><b>Idéal pour :</b> changer toutes les balises d'un même type</p>
+      <p class="pill careful"><b>Attention :</b> ça touche aussi celles que tu ne visais pas</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== Page 4 : sort 2, la classe ========== -->
+<section class="slide" id="spell-class" data-spell="2" aria-label="Sort 2 : la classe">
+  <div class="content">
+    <span class="sound" aria-hidden="true">POW!</span>
+    <div class="page-head"><span class="chapter">SORT 2</span><h2>Le sort d'équipe</h2><code class="syntax">.nom { }</code></div>
+    <p class="bubble">Je vise ceux qui portent la classe. Le point <b>.</b> veut dire « c'est une classe ».</p>
+    <div class="two-columns">
+      <div class="box editor">
+        <div class="file-name">index.html</div>
+<pre class="code"><span class="c-tag">&lt;link</span> <span class="c-attr">rel</span>=<span class="c-text">"stylesheet"</span> <span class="c-attr">href</span>=<span class="c-text">"style.css"</span><span class="c-tag">&gt;</span>
+<span class="c-tag">&lt;p</span> <span class="target"><span class="c-attr">class</span>=<span class="c-text">"hero"</span></span><span class="c-tag">&gt;</span>Je suis un héros<span class="c-tag">&lt;/p&gt;</span>
+<span class="c-tag">&lt;p&gt;</span>Moi, un simple paragraphe<span class="c-tag">&lt;/p&gt;</span>
+<span class="c-tag">&lt;p</span> <span class="target"><span class="c-attr">class</span>=<span class="c-text">"hero"</span></span><span class="c-tag">&gt;</span>Moi aussi, un héros<span class="c-tag">&lt;/p&gt;</span></pre>
+        <div class="file-name">style.css</div>
+<pre class="code"><span class="typed" data-placeholder="/* le sort s'écrit ici */"></span></pre>
+      </div>
+      <div class="box preview">
+        <div class="preview-bar state">AVANT : HTML tout nu</div>
+        <div class="preview-host"></div>
+        <div class="preview-buttons"><button class="button run" type="button">▶ Lancer le sort</button><button class="button white reset" type="button">↺ Recommencer</button></div>
+      </div>
+    </div>
+    <div class="verdict">
+      <p class="pill good"><b>Idéal pour :</b> choisir qui change, et réutiliser partout</p>
+      <p class="pill careful"><b>Attention :</b> sans class="…" dans la balise, rien ne se passe</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== Page 5 : sort 3, l'id ========== -->
+<section class="slide" id="spell-id" data-spell="3" aria-label="Sort 3 : l'id">
+  <div class="content">
+    <span class="sound" aria-hidden="true">BOOM!</span>
+    <div class="page-head"><span class="chapter">SORT 3</span><h2>Le sort ciblé</h2><code class="syntax">#nom { }</code></div>
+    <p class="bubble">Je vise UNE SEULE balise. Le dièse <b>#</b> veut dire « c'est un id ».</p>
+    <div class="two-columns">
+      <div class="box editor">
+        <div class="file-name">index.html</div>
+<pre class="code"><span class="c-tag">&lt;link</span> <span class="c-attr">rel</span>=<span class="c-text">"stylesheet"</span> <span class="c-attr">href</span>=<span class="c-text">"style.css"</span><span class="c-tag">&gt;</span>
+<span class="c-tag">&lt;p&gt;</span>Un soldat<span class="c-tag">&lt;/p&gt;</span>
+<span class="c-tag">&lt;p</span> <span class="target"><span class="c-attr">id</span>=<span class="c-text">"boss"</span></span><span class="c-tag">&gt;</span>Le boss !<span class="c-tag">&lt;/p&gt;</span>
+<span class="c-tag">&lt;p&gt;</span>Un autre soldat<span class="c-tag">&lt;/p&gt;</span></pre>
+        <div class="file-name">style.css</div>
+<pre class="code"><span class="typed" data-placeholder="/* le sort s'écrit ici */"></span></pre>
+      </div>
+      <div class="box preview">
+        <div class="preview-bar state">AVANT : HTML tout nu</div>
+        <div class="preview-host"></div>
+        <div class="preview-buttons"><button class="button run" type="button">▶ Lancer le sort</button><button class="button white reset" type="button">↺ Recommencer</button></div>
+      </div>
+    </div>
+    <div class="verdict">
+      <p class="pill good"><b>Idéal pour :</b> un élément unique de la page</p>
+      <p class="pill careful"><b>Attention :</b> un id ne s'utilise que pour une seule balise</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== Page 6 : sort 4, le style en ligne ========== -->
+<section class="slide" id="spell-inline" data-spell="4" aria-label="Sort 4 : le style en ligne">
+  <div class="content">
+    <span class="sound" aria-hidden="true">BAM!</span>
+    <div class="page-head"><span class="chapter">SORT 4</span><h2>Le coup direct</h2><code class="syntax">style=""</code></div>
+    <p class="bubble">Je frappe UNE seule balise. Pas besoin de fichier CSS : le style est écrit dedans.</p>
+    <div class="two-columns">
+      <div class="box editor">
+        <div class="file-name">index.html</div>
+<pre class="code"><span class="c-tag">&lt;p&gt;</span>Un paragraphe sage.<span class="c-tag">&lt;/p&gt;</span>
+<span class="target"><span class="c-tag">&lt;p</span> <span class="c-attr">style</span>=<span class="c-text">"</span><span class="typed" data-placeholder="…"></span><span class="c-text">"</span><span class="c-tag">&gt;</span></span>Moi, je reçois du style.<span class="c-tag">&lt;/p&gt;</span>
+<span class="c-tag">&lt;p&gt;</span>Un autre paragraphe sage.<span class="c-tag">&lt;/p&gt;</span></pre>
+      </div>
+      <div class="box preview">
+        <div class="preview-bar state">AVANT : HTML tout nu</div>
+        <div class="preview-host"></div>
+        <div class="preview-buttons"><button class="button run" type="button">▶ Lancer le sort</button><button class="button white reset" type="button">↺ Recommencer</button></div>
+      </div>
+    </div>
+    <div class="verdict">
+      <p class="pill good"><b>Idéal pour :</b> un test rapide</p>
+      <p class="pill careful"><b>Attention :</b> à refaire sur chaque balise</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== Page 7 : combat final ========== -->
+<section class="slide" id="fight" aria-label="Combat final">
+  <div class="content">
+    <span class="sound" aria-hidden="true">VS!</span>
+    <div class="page-head"><span class="chapter">COMBAT FINAL</span><h2>Qui l'emporte ?</h2></div>
+
+    <div class="box acronym">
+      <div class="letter"><span class="word"><b>C</b>ascading</span><small>en cascade</small></div>
+      <div class="letter"><span class="word"><b>S</b>tyle</span><small>de style</small></div>
+      <div class="letter"><span class="word"><b>S</b>heets</span><small>feuilles</small></div>
+      <div class="acronym-meaning"><strong>Feuilles de style en cascade</strong>La cascade choisit quelle règle gagne.</div>
+    </div>
+
+    <p class="bubble">Les 4 sorts visent le même titre. Allume-les un par un : la règle la plus haute gagne.</p>
+    <div class="two-columns">
+      <div class="box">
+        <div class="ladder">
+          <div class="ladder-arrow" aria-hidden="true"><span>PLUS FORT</span><span class="line"></span><span>PLUS FAIBLE</span></div>
+          <div class="rules">
+            <button class="rule" type="button" aria-pressed="false" data-level="4" data-color="#E4249A" data-name="le style en ligne (rose)" style="--rule-color:#E4249A">
+              <span class="swatch"></span><span class="rule-text"><code>style="color: #E4249A;"</code><small>Sort 4 · en ligne</small><span class="winner-label">GAGNE</span></span><span class="level">NIVEAU 4</span>
+            </button>
+            <button class="rule" type="button" aria-pressed="false" data-level="3" data-selector="#boss" data-color="#F28C00" data-name="l'id #boss (orange)" style="--rule-color:#F28C00">
+              <span class="swatch"></span><span class="rule-text"><code>#boss { color: #F28C00; }</code><small>Sort 3 · l'id</small><span class="winner-label">GAGNE</span></span><span class="level">NIVEAU 3</span>
+            </button>
+            <button class="rule" type="button" aria-pressed="false" data-level="2" data-selector=".hero" data-color="#12A150" data-name="la classe .hero (vert)" style="--rule-color:#12A150">
+              <span class="swatch"></span><span class="rule-text"><code>.hero { color: #12A150; }</code><small>Sort 2 · la classe</small><span class="winner-label">GAGNE</span></span><span class="level">NIVEAU 2</span>
+            </button>
+            <button class="rule" type="button" aria-pressed="false" data-level="1" data-selector="h1" data-color="#1E6FE0" data-name="la balise h1 (bleu)" style="--rule-color:#1E6FE0">
+              <span class="swatch"></span><span class="rule-text"><code>h1 { color: #1E6FE0; }</code><small>Sort 1 · la balise</small><span class="winner-label">GAGNE</span></span><span class="level">NIVEAU 1</span>
+            </button>
+          </div>
+        </div>
+        <div class="preview-buttons"><button class="button" type="button" id="all-on">Tout allumer</button><button class="button white" type="button" id="all-off">Tout éteindre</button></div>
+      </div>
+      <div class="right-column">
+        <div class="box preview" id="fight-preview">
+          <div class="preview-bar">&lt;h1 id="boss" class="hero"&gt;</div>
+          <div class="preview-host"></div>
+          <p class="result" id="fight-result" aria-live="polite">Aucune règle allumée : le titre reste noir.</p>
+        </div>
+        <p class="box same-level">À niveau égal, c'est la règle écrite en dernier qui gagne.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== Page 8 : à toi de jouer ========== -->
+<section class="slide" id="play" aria-label="À toi de jouer">
+  <div class="content">
+    <span class="sound" aria-hidden="true">GO!</span>
+    <div class="page-head"><span class="chapter">À TOI</span><h2>À toi de jouer !</h2></div>
+    <p class="bubble">Modifie le CSS à gauche. Chaque mission réussie te donne des points.</p>
+    <div class="two-columns">
+      <div class="box editor">
+        <div class="file-name">style.css<button class="small-button" type="button" id="play-reset">↺ Code de départ</button></div>
+        <textarea id="student-css" spellcheck="false" aria-label="Ton code CSS"></textarea>
+      </div>
+      <div class="box preview">
+        <div class="preview-bar score"><span>Résultat en direct</span><span id="score" aria-live="polite">0 / 5 points</span></div>
+        <div class="preview-host" id="play-preview"></div>
+      </div>
+    </div>
+    <ol class="missions">
+      <li id="mission-1">Change la couleur du titre avec <code>h1</code>.<span class="points">+1</span></li>
+      <li id="mission-2">Donne un fond bleu aux héros avec <code>.hero</code>.<span class="points">+1</span></li>
+      <li id="mission-3">Agrandis encore le boss avec <code>#boss</code>.<span class="points">+1</span></li>
+      <li id="mission-4" class="bonus"><b>Bonus :</b> une couleur dans <code>.hero</code>, une autre dans <code>#boss</code>. Laquelle gagne ?<span class="points">+2</span></li>
+    </ol>
+  </div>
+</section>
+
+</main>
+
+<nav class="bottom-bar" aria-label="Navigation">
+  <button class="button white" type="button" id="previous-button">← Précédent</button>
+  <span id="page-number">1 / 8</span>
+  <button class="button" type="button" id="next-button">Suivant →</button>
+  <span class="keys">Flèches ← → du clavier pour changer de page</span>
+</nav>
+
+<script>
+/* ==========================================================
+   1. Navigation entre les pages
+   ========================================================== */
+const slides = document.querySelectorAll('.slide');
+const progressSteps = document.querySelectorAll('.progress-step');
+const previousButton = document.getElementById('previous-button');
+const nextButton = document.getElementById('next-button');
+const pageNumber = document.getElementById('page-number');
+let currentSlide = 0;
+
+function showSlide(slideNumber) {
+  if (slideNumber < 0 || slideNumber >= slides.length) return;
+  currentSlide = slideNumber;
+  for (let i = 0; i < slides.length; i++) {
+    slides[i].classList.toggle('active', i === currentSlide);
+    progressSteps[i].classList.toggle('seen', i < currentSlide);
+    progressSteps[i].classList.toggle('current', i === currentSlide);
+  }
+  pageNumber.textContent = (currentSlide + 1) + ' / ' + slides.length;
+  previousButton.disabled = currentSlide === 0;
+  nextButton.disabled = currentSlide === slides.length - 1;
+}
+
+previousButton.addEventListener('click', () => showSlide(currentSlide - 1));
+nextButton.addEventListener('click', () => showSlide(currentSlide + 1));
+document.getElementById('start-button').addEventListener('click', () => showSlide(1));
+progressSteps.forEach((step, i) => step.addEventListener('click', () => showSlide(i)));
+
+// Seules les flèches du clavier changent de page (pas dans la zone de code).
+document.addEventListener('keydown', event => {
+  if (event.target.tagName === 'TEXTAREA') return;
+  if (event.key === 'ArrowRight') showSlide(currentSlide + 1);
+  if (event.key === 'ArrowLeft') showSlide(currentSlide - 1);
+});
+
+/* ==========================================================
+   2. Outils communs
+   ========================================================== */
+const noMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Un aperçu est une mini-page isolée (shadow DOM) : son CSS ne touche pas le reste.
+const PREVIEW_BASE_CSS = '.stage { font-family: Georgia, serif; color: #111; background: #fff; padding: 22px; font-size: 1.15rem; line-height: 1.4; min-height: var(--preview-height, 210px); } h1 { font-size: 2rem; margin: .3em 0; } p { margin: .45em 0; }';
+
+function createPreview(hostElement, html) {
+  const preview = hostElement.attachShadow({ mode: 'open' });
+  preview.innerHTML = '<style>' + PREVIEW_BASE_CSS + '</style><style class="spell-css"></style><div class="stage">' + html + '</div>';
+  return preview;
+}
+
+function setPreviewCss(preview, css) {
+  preview.querySelector('.spell-css').textContent = css;
+}
+
+// Écrit le texte lettre par lettre, puis prévient quand c'est fini.
+function typeText(element, text) {
+  return new Promise(done => {
+    if (noMotion) { element.textContent = text; done(); return; }
+    let letterCount = 0;
+    element.classList.add('typing');
+    const timer = setInterval(() => {
+      letterCount++;
+      element.textContent = text.slice(0, letterCount);
+      if (letterCount === text.length) {
+        clearInterval(timer);
+        element.classList.remove('typing');
+        done();
+      }
+    }, 22);
+  });
+}
+
+// Fait trembler la case et affiche une étoile avec un mot (BAM!, POW!…).
+function hitEffect(boxElement, word) {
+  boxElement.classList.remove('shake');
+  void boxElement.offsetWidth; // relance l'animation
+  boxElement.classList.add('shake');
+  if (!word) return;
+  const star = document.createElement('div');
+  star.className = 'burst';
+  star.innerHTML = '<span>' + word + '</span>';
+  boxElement.appendChild(star);
+  setTimeout(() => star.remove(), 1000);
+}
+
+/* ==========================================================
+   3. Les 4 sorts (pages 3 à 6)
+   ========================================================== */
+function setupSpell(slideId, spell) {
+  const slide = document.getElementById(slideId);
+  const previewBox = slide.querySelector('.preview');
+  const typedCode = slide.querySelector('.typed');
+  const stateLabel = slide.querySelector('.state');
+  const runButton = slide.querySelector('.run');
+  const resetButton = slide.querySelector('.reset');
+  const preview = createPreview(slide.querySelector('.preview-host'), spell.html);
+  let isTyping = false;
+
+  function applySpell(isOn) {
+    if (spell.inlineTarget) {
+      const target = preview.querySelector(spell.inlineTarget);
+      if (isOn) target.setAttribute('style', spell.css);
+      else target.removeAttribute('style');
+    } else {
+      setPreviewCss(preview, isOn ? spell.css : '');
+    }
+  }
+
+  runButton.addEventListener('click', async () => {
+    isTyping = true;
+    runButton.disabled = true;
+    await typeText(typedCode, spell.css);
+    applySpell(true);
+    hitEffect(previewBox, spell.sound);
+    slide.classList.add('cast');
+    stateLabel.textContent = 'APRÈS : le sort a frappé !';
+    isTyping = false;
+  });
+
+  resetButton.addEventListener('click', () => {
+    if (isTyping) return;
+    typedCode.textContent = '';
+    applySpell(false);
+    slide.classList.remove('cast');
+    stateLabel.textContent = 'AVANT : HTML tout nu';
+    runButton.disabled = false;
+  });
+}
+
+setupSpell('spell-tag', {
+  sound: 'ZAP!',
+  html: '<h1>Titre un</h1><p>Un paragraphe.</p><h1>Titre deux</h1>',
+  css: 'h1 {\n  color: #E4252B;\n  text-transform: uppercase;\n}'
+});
+setupSpell('spell-class', {
+  sound: 'POW!',
+  html: '<p class="hero">Je suis un héros</p><p>Moi, un simple paragraphe</p><p class="hero">Moi aussi, un héros</p>',
+  css: '.hero {\n  color: white;\n  background: #E4252B;\n  padding: 8px 16px;\n}'
+});
+setupSpell('spell-id', {
+  sound: 'BOOM!',
+  html: '<p>Un soldat</p><p id="boss">Le boss !</p><p>Un autre soldat</p>',
+  css: '#boss {\n  color: #E4252B;\n  background: #FFD400;\n  font-size: 2rem;\n}'
+});
+setupSpell('spell-inline', {
+  sound: 'BAM!',
+  html: '<p>Un paragraphe sage.</p><p>Moi, je reçois du style.</p><p>Un autre paragraphe sage.</p>',
+  css: 'color: #E4252B; font-size: 2rem; background: #FFD400;',
+  inlineTarget: 'p:nth-of-type(2)'
+});
+
+/* ==========================================================
+   4. Combat final (page 7)
+   ========================================================== */
+const fightBox = document.getElementById('fight-preview');
+const fightPreview = createPreview(fightBox.querySelector('.preview-host'), '<h1 id="boss" class="hero">Quelle couleur ?</h1>');
+const fightTitle = fightPreview.querySelector('h1');
+const fightResult = document.getElementById('fight-result');
+const rules = document.querySelectorAll('.rule');
+
+function updateFight() {
+  const activeRules = [...rules].filter(rule => rule.getAttribute('aria-pressed') === 'true');
+
+  // Les règles avec un sélecteur vont dans le CSS de l'aperçu.
+  let css = '';
+  let hasInlineStyle = false;
+  for (const rule of activeRules) {
+    if (rule.dataset.selector) css += rule.dataset.selector + ' { color: ' + rule.dataset.color + '; }\n';
+    else hasInlineStyle = true;
+  }
+  setPreviewCss(fightPreview, css);
+
+  // La règle sans sélecteur est le style en ligne : il s'écrit dans la balise.
+  if (hasInlineStyle) fightTitle.setAttribute('style', 'color: #E4249A;');
+  else fightTitle.removeAttribute('style');
+
+  // Le gagnant est la règle allumée qui a le plus haut niveau.
+  let winner = null;
+  for (const rule of activeRules) {
+    if (winner === null || Number(rule.dataset.level) > Number(winner.dataset.level)) winner = rule;
+  }
+  rules.forEach(rule => rule.classList.toggle('winner', rule === winner && activeRules.length > 1));
+
+  if (activeRules.length === 0) fightResult.textContent = 'Aucune règle allumée : le titre reste noir.';
+  else if (activeRules.length === 1) fightResult.textContent = 'Une seule règle allumée : ' + winner.dataset.name + '.';
+  else fightResult.textContent = 'Gagnant : ' + winner.dataset.name + ', car son niveau est le plus haut.';
+}
+
+rules.forEach(rule => rule.addEventListener('click', () => {
+  const isOn = rule.getAttribute('aria-pressed') === 'true';
+  rule.setAttribute('aria-pressed', isOn ? 'false' : 'true');
+  updateFight();
+  hitEffect(fightBox);
+}));
+
+function setAllRules(isOn) {
+  rules.forEach(rule => rule.setAttribute('aria-pressed', isOn ? 'true' : 'false'));
+  updateFight();
+  hitEffect(fightBox, isOn ? 'K.O.!' : null);
+}
+document.getElementById('all-on').addEventListener('click', () => setAllRules(true));
+document.getElementById('all-off').addEventListener('click', () => setAllRules(false));
+
+/* ==========================================================
+   5. À toi de jouer (page 8) : bac à sable et points
+   ========================================================== */
+const STARTING_CSS = 'h1 {\n  color: #E4252B;\n}\n\n.hero {\n  background: #FFD400;\n}\n\n#boss {\n  font-size: 2rem;\n}';
+const studentCss = document.getElementById('student-css');
+const playPreview = createPreview(document.getElementById('play-preview'), '<h1>Mon titre</h1><p class="hero">Un héros</p><p class="hero" id="boss">Le boss, aussi un héros</p><p>Un simple paragraphe</p>');
+const playTitle = playPreview.querySelector('h1');
+const playHero = playPreview.querySelector('.hero');
+const playBoss = playPreview.querySelector('#boss');
+const scoreLabel = document.getElementById('score');
+const DEFAULT_TEXT_COLOR = 'rgb(17, 17, 17)';
+
+// Le navigateur donne les couleurs sous la forme "rgb(r, g, b)".
+function isBlue(color) {
+  const [red, green, blue, alpha] = color.match(/[\d.]+/g).map(Number);
+  if (alpha === 0) return false; // fond transparent
+  return blue > red && blue >= green;
+}
+
+// On mesure le résultat du code de départ pour savoir ce qui a changé.
+studentCss.value = STARTING_CSS;
+setPreviewCss(playPreview, STARTING_CSS);
+const startingTitleColor = getComputedStyle(playTitle).color;
+const startingBossSize = parseFloat(getComputedStyle(playBoss).fontSize);
+
+const missions = [
+  { item: document.getElementById('mission-1'), points: 1,
+    isDone: () => {
+      const titleColor = getComputedStyle(playTitle).color;
+      return titleColor !== startingTitleColor && titleColor !== DEFAULT_TEXT_COLOR;
+    } },
+  { item: document.getElementById('mission-2'), points: 1,
+    isDone: () => isBlue(getComputedStyle(playHero).backgroundColor) },
+  { item: document.getElementById('mission-3'), points: 1,
+    isDone: () => parseFloat(getComputedStyle(playBoss).fontSize) > startingBossSize },
+  { item: document.getElementById('mission-4'), points: 2,
+    isDone: () => {
+      const heroColor = getComputedStyle(playHero).color;
+      const bossColor = getComputedStyle(playBoss).color;
+      return heroColor !== DEFAULT_TEXT_COLOR && bossColor !== DEFAULT_TEXT_COLOR && bossColor !== heroColor;
+    } }
+];
+
+function updatePlay() {
+  setPreviewCss(playPreview, studentCss.value);
+  let score = 0;
+  let maximum = 0;
+  for (const mission of missions) {
+    const done = mission.isDone();
+    mission.item.classList.toggle('done', done);
+    if (done) score += mission.points;
+    maximum += mission.points;
+  }
+  scoreLabel.textContent = score + ' / ' + maximum + ' points';
+}
+
+studentCss.addEventListener('input', updatePlay);
+document.getElementById('play-reset').addEventListener('click', () => {
+  studentCss.value = STARTING_CSS;
+  updatePlay();
+});
+
+/* ==========================================================
+   6. Démarrage
+   ========================================================== */
+updateFight();
+updatePlay();
+showSlide(0);
+</script>
+</body>
+</html>
